@@ -1,5 +1,6 @@
 """Plain data objects shared by the tracer, the storage layer and the viewer."""
 
+import itertools
 import os
 import socket
 import sys
@@ -9,6 +10,8 @@ from pathlib import Path
 from typing import Any
 
 from .schema import ORIGINAL_KIND, SCHEMA_VERSION
+
+_seq = itertools.count()  # creation order of live spans, to find the innermost one on tied clocks
 
 
 @dataclass
@@ -30,6 +33,7 @@ class Span:
     attrs: dict | None = None  # anything else worth keeping: model name, framework ids, ...
 
     # Only used while tracing, never stored:
+    seq: int = field(default_factory=lambda: next(_seq), repr=False, compare=False)  # creation order
     file: Path | None = field(default=None, repr=False, compare=False)  # the run's trace file
     capture_input: bool = field(default=True, repr=False, compare=False)
     capture_output: bool = field(default=True, repr=False, compare=False)

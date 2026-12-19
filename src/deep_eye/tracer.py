@@ -52,7 +52,10 @@ def register_parent_resolver(resolver: Callable[[], Span | None]) -> None:
 
 def current_span() -> Span | None:
     """The innermost open span here: the enclosing @trace / span() block, or a framework span
-    an adapter knows we are running inside, whichever started last."""
+    an adapter knows we are running inside, whichever started last.
+
+    Ordered by creation sequence, not wall-clock start: a framework span's start is clamped to its
+    parent's, so a coarse clock (e.g. time.time() on Windows) can tie it with the enclosing block."""
     span = _current_span.get()
     for resolver in _parent_resolvers:
         try:
@@ -60,7 +63,7 @@ def current_span() -> Span | None:
         except Exception:
             _warn_once("a parent resolver failed")
             continue
-        if candidate is not None and (span is None or candidate.start > span.start):
+        if candidate is not None and (span is None or candidate.seq > span.seq):
             span = candidate
     return span
 
